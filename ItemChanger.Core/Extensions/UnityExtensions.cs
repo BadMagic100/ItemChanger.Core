@@ -29,7 +29,8 @@ public static class UnityExtensions
     {
         if (steps.Count == 0)
         {
-            return [g];
+            yield return g;
+            yield break;
         }
 
         List<Transform> queue = [g.transform];
@@ -43,14 +44,19 @@ public static class UnityExtensions
                 {
                     if (child.name == step)
                     {
-                        newQueue.Add(child);
+                        if (i + 1 < steps.Count)
+                        {
+                            newQueue.Add(child);
+                        }
+                        else
+                        {
+                            yield return child.gameObject;
+                        }
                     }
                 }
             }
             queue = newQueue;
         }
-
-        return queue.Select(t => t.gameObject);
     }
 
     /// <summary>
@@ -135,11 +141,10 @@ public static class UnityExtensions
         string rootName = path[..index];
         IReadOnlyList<string> parts = path[(index + 1)..].Split('/');
         return s.ProcessRoots(rootObjects =>
-            rootObjects
-                .Where(g => g.name == rootName)
-                .SelectMany(g => g.FindChildren(parts))
-                .ToList()
-        );
+        {
+            List<GameObject> matchingRoots = [.. rootObjects.Where(g => g.name == rootName)];
+            return matchingRoots.SelectMany(g => g.FindChildren(parts));
+        });
     }
 
     /// <summary>
